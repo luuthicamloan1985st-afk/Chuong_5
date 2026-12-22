@@ -14,10 +14,16 @@ button{background:#1e3a8a;color:#fff;border:0;border-radius:8px;padding:10px 18p
 #exam{user-select:none;-webkit-user-select:none}.blur{filter:blur(14px)}
 #wm{position:fixed;inset:0;pointer-events:none;overflow:hidden;opacity:.07;font-weight:800;word-spacing:40px;line-height:5;transform:rotate(-20deg) scale(1.4);z-index:4}
 #lock{position:fixed;inset:0;background:#020617f2;color:#fff;display:none;place-content:center;text-align:center;padding:20px;z-index:9}
-@media print{body{display:none}}
+table{border-collapse:collapse;width:100%;font-size:.9rem;background:#fff}td,th{border:1px solid #cbd5e1;padding:3px 6px;text-align:center}td:first-child{text-align:left}.wide{overflow-x:auto}pre{white-space:pre-wrap;text-align:left}.tag{color:#b45309;font-size:.85rem;font-weight:700}
+@media print{body.student,header,#bar,.noprint{display:none}}
 </style></head><body>
 <header><h1>Đề ôn tập cuối kì 1 – Toán 10 (2026 – 2027)</h1>Thời gian 90 phút</header>
 <div id="bar" hidden></div><main>
+<div id="gv" hidden>
+<div class="q noprint"><h2>Giao bài tập</h2>Link gửi học sinh:<input type="text" id="link" readonly><button id="cp">Sao chép link</button> <button id="try">Mở bài của học sinh</button></div>
+<div class="q noprint wide"><h3>Ma trận đề cuối kì 1</h3><table id="mt"></table></div>
+<div class="q noprint"><h3>Xem điểm và bài làm</h3><input type="text" id="key" placeholder="Mã giáo viên (TEACHER_KEY)" style="-webkit-text-security:disc"><button id="load">Tải điểm từ Google Sheets</button><div id="tbl" class="wide"></div></div>
+<p class="noprint"><button id="new">Sinh đề mẫu khác</button> <button id="pr">In đề và đáp án</button></p><div id="pv"></div></div>
 <div id="start" class="q"><input type="text" id="nm" placeholder="Họ và tên"><input type="text" id="cl" placeholder="Lớp"><input type="text" id="id" placeholder="Mã học sinh (hoặc số thứ tự)">
 <p>Khi làm bài ở chế độ toàn màn hình: thoát màn hình hoặc chuyển ứng dụng 3 lần thì bài tự nộp. Tải lại trang tính là 1 lần.</p><button id="go">Bắt đầu làm bài</button></div>
 <div id="result"></div><div id="exam"></div></main><div id="wm"></div>
@@ -103,7 +109,7 @@ es.push({stem:`Điểm kiểm tra của 20 học sinh: ${f.map((n,i)=>`điểm $
 return{mc,tf,es};
 }
 /*END*/
-const $=i=>document.getElementById(i),KEY='ck1-toan10';
+const $=i=>document.getElementById(i),KEY='ck1-toan10',HS=new URLSearchParams(location.search).get('mode')==='student';
 let st=null,ex=null,away=0;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const full=()=>{const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)try{const p=f.call(e);p&&p.catch(()=>{})}catch(_){}};
@@ -150,6 +156,24 @@ window.addEventListener('blur',violate);
 document.addEventListener('fullscreenchange',()=>!document.fullscreenElement&&violate());
 for(const t of['copy','cut','contextmenu','paste','dragstart'])document.addEventListener(t,e=>st&&!st.done&&e.preventDefault());
 document.addEventListener('keydown',e=>{const k=e.key.toUpperCase();if(st&&!st.done&&(k=='F12'||k=='PRINTSCREEN'||(e.ctrlKey||e.metaKey)&&['C','P','S','U','I','J'].includes(k)))e.preventDefault()});
-try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(st){if(st.done)finish();else{begin();violate()}}
+const tex=el=>renderMathInElement(el,{delimiters:[{left:'$',right:'$',display:false}]});
+const esc=x=>String(x??'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function preview(){const e=makeExam('gv'+Math.random());
+const L=['1·NB','11·TH','13·NB','2·VD','3·NB','14·TH','11·NB','6·VD','7-8·NB','7-8·TH','7-8·TH','9-10·NB','9-10·TH','11·VD','12·NB','12·TH'];
+const T=[['5·NB','6·NB','6·TH','6·VD'],['11·NB','11·TH','11·TH','11·VD'],['13·NB','14·NB','14·TH','14·VD']];
+const E=[['4·NB','4·TH'],['9-10·TH','9-10·VD'],['13·TH','13·VD']],tag=x=>`<span class="tag">[Bài ${x.replace('·',' – ')}]</span>`;
+$('pv').innerHTML='<h2>Phần I. Trắc nghiệm (16 câu, 4 điểm)</h2>'+e.mc.map((x,i)=>`<div class="q"><b>Câu ${i+1}.</b> ${tag(L[i])} ${x.q}${x.o.map((o,j)=>`<div>${j===x.a?'✅ ':''}${'ABCD'[j]}. ${o}</div>`).join('')}</div>`).join('')+
+'<h2>Phần II. Đúng – Sai (3 câu, 12 ý, 3 điểm)</h2>'+e.tf.map((x,i)=>`<div class="q"><b>Câu ${i+1}.</b> ${x.stem}${x.it.map((t,j)=>`<div>${'abcd'[j]}) ${tag(T[i][j])} ${t[0]} <b>(${t[1]?'Đúng':'Sai'})</b></div>`).join('')}</div>`).join('')+
+'<h2>Phần III. Tự luận (3 câu, 6 ý, 3 điểm)</h2>'+e.es.map((x,i)=>`<div class="q"><b>Câu ${i+1}.</b> ${x.stem}${x.it.map((t,j)=>`<div>${'ab'[j]}) ${tag(E[i][j])} ${t[0]} <b>Đáp số: ${t[1].join('; ')}</b></div>`).join('')}</div>`).join('');tex($('pv'))}
+async function load(){const u=(window.APP_CONFIG||{}).gsheetsWebhookUrl,o=$('tbl');
+if(!u)return o.textContent='Chưa dán link /exec vào js/config.js.';o.textContent='Đang tải…';
+try{const r=await(await fetch(u+'?action=ck1&key='+encodeURIComponent($('key').value))).json();if(!r.ok)return o.textContent=r.error;
+o.innerHTML=`<p>${r.rows.length} lượt nộp</p><table><tr><th>Họ tên</th><th>Lớp</th><th>Tổng</th><th>I</th><th>II</th><th>III</th><th>Thoát</th><th>Bài làm</th></tr>${r.rows.map(x=>`<tr>${[0,1,4,5,6,7,8].map(i=>`<td>${esc(x[i])}</td>`).join('')}<td><details><summary>Xem</summary><pre>${esc(x.slice(11).join('\n\n'))}</pre></details></td></tr>`).join('')}</table>`}
+catch(e){o.textContent='Không tải được. Kiểm tra link /exec và triển khai Phiên bản mới.'}}
+if(HS){document.body.className='student';try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(st){if(st.done)finish();else{begin();violate()}}}
+else{$('start').hidden=true;$('gv').hidden=false;$('link').value=location.href.split(/[?#]/)[0]+'?mode=student';
+$('cp').onclick=()=>{$('link').select();document.execCommand('copy');$('cp').textContent='Đã sao chép'};
+$('try').onclick=()=>window.open($('link').value);$('new').onclick=preview;$('pr').onclick=()=>window.print();$('load').onclick=load;
+$('mt').innerHTML=['Bài|Phần I (NB/TH/VD)|Phần II (ý)|Phần III (ý)|Điểm','1. Mệnh đề|1/0/0|||0,25','2. Tập hợp|0/0/1|||0,25','3. BPT bậc nhất hai ẩn|1/0/0|||0,25','4. Hệ BPT|||1/1/0|1,00','5. Giá trị lượng giác||1/0/0||0,25','6. Hệ thức lượng|0/0/1|1/1/1||1,00','7, 8. Vectơ, tổng và hiệu|1/2/0|||0,75','9, 10. Tích với số, toạ độ|1/1/0||0/1/1|1,50','11. Tích vô hướng|1/1/1|1/2/1||1,75','12. Số gần đúng, sai số|1/1/0|||0,50','13. Xu thế trung tâm|1/0/0|1/0/0|0/1/1|1,50','14. Độ phân tán|0/1/0|1/1/1||1,00'].map(r=>'<tr>'+r.split('|').map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');preview()}
 </script></body></html>
